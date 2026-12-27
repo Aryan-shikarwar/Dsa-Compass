@@ -9,6 +9,8 @@ import { PATTERN_LIBRARY, getPatternBySlug } from "@/lib/data/pattern-library";
 import { SEED_CANONICAL_PROBLEMS } from "@/lib/data/seed-catalog";
 import { ArrowRightIcon } from "@/components/ui/icons";
 
+export const instant = false;
+
 interface PatternPageProps {
   params: Promise<{ slug: string }>;
 }
