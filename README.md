@@ -1,73 +1,121 @@
 # DSA Compass
 
-Unified Data Structures & Algorithms interview preparation workspace built with Next.js 16 (App Router, Turbopack, Cache Components), React 19, TypeScript, Tailwind CSS v4, Drizzle ORM (Neon Serverless Postgres), and Better Auth.
+DSA Compass is a structured workspace for technical interview preparation. It brings problem sheets, coding practice, revision planning, and progress tracking into one place so it is easier to follow a consistent study routine.
 
-## Key Features
+**Live demo:** [dsa-compass-alpha.vercel.app](https://dsa-compass-alpha.vercel.app/)  
+**Source:** [github.com/Aryan-shikarwar/Dsa-Compass](https://github.com/Aryan-shikarwar/Dsa-Compass)
 
-- **Canonical Problem Deduplication**: 50 curated canonical DSA problems mapped across 10 overlapping interview roadmaps (290 junction mappings). Solving a problem updates progress across every sheet that contains it.
-- **Decoupled Solving & Spaced Revision**: Solving status (`attempted`, `solved_with_hints`, `solved_independent`), bookmarks, confidence ratings (1–5), notes (up to 5,000 chars), and spaced repetition (`[1, 3, 7, 21, 60]` days) are persisted independently.
-- **In-Browser Practice Code Runner**:
-  - **JavaScript (ES2023)**: Ephemeral Web Worker with timeout, cancellation, Blob URL cleanup, and best-effort capability shadowing.
-  - **TypeScript**: Syntax-only transpilation via `POST /api/transpile` (NOT full semantic type checking) + browser Web Worker execution.
-  - **Python 3**: Per-request Pyodide `v0.27.4` WebAssembly Web Worker loaded from jsDelivr CDN with separate init (20s) and execution (5s) timeouts.
-  - **Server-side languages (C++, C, Java, Go, Rust, C#, Kotlin, Swift, Ruby, PHP)**: **Temporarily unavailable** (`POST /api/execute` returns HTTP `503` unless a trusted, isolated remote Piston sandbox is configured via `PISTON_API_URL`; local host execution has been completely removed).
-- **Character-Level Output Diff Highlighter**: Wrong/extra characters highlighted in red on failing test outputs (`src/lib/runner/output-diff.ts`).
-- **Curated Daily Challenge & Competitive Practice Ladder**: Self-reported practice streak and 70-problem Codeforces/CSES practice ladder with Arena Points (account-scoped `localStorage` in preview mode).
-- **Rule-Based Roadmap Recommender**: Deterministic 3-step study guide (`src/lib/ai/recommender.ts`) with no external LLM API calls.
-- **Zero-Code Hints & Edge-Case Guides**: Covered for all canonical, competitive, and extra daily problems.
+## What is included
 
-## Important Security & Trust Model Notes
+- **Curated problem roadmaps:** A shared problem catalogue maps canonical problems across overlapping interview sheets, so progress on a shared problem is not treated as unrelated work in each sheet.
+- **Problem workspace:** Read problem statements, inspect examples and edge cases, write solutions, and review output.
+- **Browser-based practice:** JavaScript and TypeScript run in browser workers; Python uses Pyodide in WebAssembly. TypeScript is transpiled for execution, not fully type-checked by that step.
+- **Optional remote execution:** C++, C, Java, Go, Rust, C#, Kotlin, Swift, Ruby, and PHP can use a configured remote judge. This is intentionally disabled when no trusted provider is configured.
+- **Progress and revision:** Track attempts, independent solves, hint-assisted solves, confidence, bookmarks, notes, and scheduled revision intervals.
+- **Learning tools:** Pattern guides, hints, edge-case notes, a daily challenge, a study planner, revision queue, progress insights, and mock interview practice.
+- **Competitive practice:** A separate Codeforces/CSES practice ladder complements interview-focused roadmaps.
 
-- **Client-side Worker results are untrusted practice feedback** (`trustLevel: "client-practice"`). A Web Worker is not a complete security boundary; genuine hidden test cases live strictly in `src/lib/data/problem-testcases-server.ts` and are **not** bundled into client JavaScript.
-- **Host execution is permanently removed** from `POST /api/execute`.
-- **Rate limiters** in `src/lib/security/api-guards.ts` are process-local (suitable for single-instance local audits only). For multi-instance production, enforce rate limits at the edge (e.g., Cloudflare WAF / Vercel Firewall) or with shared Redis/Upstash.
-- **Auth & Preview Mode**: When `DATABASE_URL` and a 32+ character `BETTER_AUTH_SECRET` (plus HTTPS `BETTER_AUTH_URL` in production) are absent, the app runs in Developer Preview mode without persisting account records.
+The exact catalogue and coverage are maintained in the source files rather than being manually duplicated in the interface.
 
-## Local Setup
+## Technology
+
+| Layer | Implementation |
+| --- | --- |
+| Application | Next.js App Router, React, TypeScript |
+| Styling | Tailwind CSS v4 |
+| Authentication | Better Auth |
+| Database | Neon Serverless Postgres |
+| Data access and migrations | Drizzle ORM and Drizzle Kit |
+| Validation | Zod |
+| Unit tests | Vitest |
+| Browser tests | Playwright |
+| Optional load testing | k6 |
+
+Dependency versions and scripts are defined in `package.json`.
+
+## Run locally
+
+Requirements: Node.js and npm.
 
 ```bash
+git clone https://github.com/Aryan-shikarwar/Dsa-Compass.git
+cd Dsa-Compass
 npm install
-cp .env.example .env.local # Optional: fill Neon Postgres & Better Auth values
+cp .env.example .env.local
 npm run dev
 ```
 
-### Environment Variables
+Open [http://localhost:3000](http://localhost:3000).
 
-See `.env.example` for placeholders:
-- `DATABASE_URL` — Neon Postgres connection string (server-only)
-- `BETTER_AUTH_SECRET` — Random 32+ character secret (generate with `openssl rand -base64 32`)
-- `BETTER_AUTH_URL` / `NEXT_PUBLIC_APP_URL` — Canonical app URL (**must be HTTPS in production**)
-- `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` — Optional Google OAuth
-- `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` — Optional GitHub OAuth
-- `PISTON_API_URL` / `PISTON_ALLOWED_HOSTS` — Optional isolated remote execution service (HTTPS required in production)
+The app can run in a developer preview configuration without a database connection. In that mode, account-backed progress is not persisted. To enable persistent accounts and progress, configure the server-side environment variables below and apply the Drizzle schema to a Neon database.
 
-## Database & Migrations
+## Environment configuration
 
-- **Canonical migration system**: Drizzle ORM (`drizzle.config.ts`, `src/lib/db/schema.ts`, `drizzle/`).
-- Do **not** run legacy SQL files under `supabase/migrations/` against Neon Postgres.
-- Commands: `npm run db:generate`, `npm run db:push`, `npm run db:studio`.
+See [.env.example](./.env.example). The main variables are:
 
-## Commands
+- `DATABASE_URL`: Neon Postgres connection string. Keep it server-side.
+- `BETTER_AUTH_SECRET`: A strong random secret. Generate one with `openssl rand -base64 32`.
+- `BETTER_AUTH_URL`: The canonical application URL. Use HTTPS in production.
+- `NEXT_PUBLIC_APP_URL`: Public application URL used for links and metadata.
+- `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`: Optional Google OAuth credentials.
+- `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`: Optional GitHub OAuth credentials.
+
+Never commit a real database URL, OAuth secret, or authentication secret.
+
+### Optional remote code execution
+
+Remote languages remain unavailable until a trusted isolated execution provider is configured:
+
+- **Compiler Explorer:** Set `REMOTE_JUDGE_PROVIDER=godbolt`. The application uses a server-controlled compiler allowlist; the browser cannot choose arbitrary compiler endpoints.
+- **Piston-compatible service:** Set `PISTON_API_URL` and, where appropriate, `PISTON_ALLOWED_HOSTS` to restrict the destination host.
+
+Use HTTPS for remote providers in production. Treat all submitted source code as untrusted. Do not point these settings at a service that executes submitted code without isolation, resource limits, and network restrictions.
+
+JavaScript, TypeScript, and Python browser runners provide practice feedback only. A browser worker is not a hardened security boundary, and client-side execution results should not be treated as a trusted grading authority.
+
+## Database and migrations
+
+Drizzle is the canonical schema and migration workflow for the Neon database:
+
+```bash
+npm run db:generate
+npm run db:push
+npm run db:studio
+```
+
+The legacy SQL files under `supabase/migrations/` are retained as historical project material. Do **not** apply those files to the Neon database; use the Drizzle schema and migrations for the current application.
+
+## Useful commands
 
 | Command | Purpose |
 | --- | --- |
-| `npm run dev` | Start Next.js dev server |
-| `npm run build` | Production build (`next build`) |
-| `npm run start` | Start production server |
+| `npm run dev` | Start the development server |
+| `npm run build` | Create the production build |
+| `npm run start` | Start the production server |
 | `npm run lint` | Run ESLint |
-| `npm run typecheck` | Run TypeScript type check (`tsc --noEmit`) |
-| `npm run test` | Run Vitest unit & security test suite |
-| `npm run test:e2e` | Run Playwright E2E suite |
-| `npm run format:check` | Verify Prettier formatting |
+| `npm run typecheck` | Run TypeScript checks |
+| `npm run test` | Run the Vitest suite |
+| `npm run test:e2e` | Run Playwright end-to-end tests |
+| `npm run format` | Format supported files with Prettier |
+| `npm run format:check` | Check formatting without changing files |
 
-## Load Testing (Staging Only)
+For a local browser-test run, install the Playwright browser required by the project before running the end-to-end suite.
 
-A repeatable k6 script is provided at `loadtest/k6-staging.js`. Do **not** run high-volume load tests against production without explicit approval and disposable data.
+## Load testing
+
+A k6 scenario is provided in [loadtest/k6-staging.js](./loadtest/k6-staging.js). Run it only against a staging environment with disposable test data:
 
 ```bash
 BASE_URL=https://your-staging-url k6 run loadtest/k6-staging.js
 ```
 
-## Deployment Notes
+Do not run high-volume tests against a live user environment without explicit approval.
 
-Deployed on Vercel (`next` 16.5.3, Node.js runtime). Configure environment variables in Vercel Project Settings before enabling persistent authentication and database progress.
+## Engineering notes
+
+- The DSA catalogue, roadmap mappings, and problem test data live under `src/lib/data/`.
+- Progress and revision workflows live under `src/lib/actions/` and `src/lib/learning/`.
+- API request guards and execution restrictions live under `src/lib/security/` and `src/app/api/`.
+- The `docs` and `DSA_COMPASS_*_REPORT.md` files capture design, QA, security, and audit work. Treat dated audit findings as snapshots, not as proof that the current deployment has passed every check.
+
+Before deploying, run the build, lint, type checks, and relevant tests in the target environment. A successful local build alone does not confirm that OAuth, Neon migrations, remote execution, or production rate limiting are correctly configured.
