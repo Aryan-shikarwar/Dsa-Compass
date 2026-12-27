@@ -1,36 +1,73 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# DSA Compass
 
-## Getting Started
+Unified Data Structures & Algorithms interview preparation workspace built with Next.js 16 (App Router, Turbopack, Cache Components), React 19, TypeScript, Tailwind CSS v4, Drizzle ORM (Neon Serverless Postgres), and Better Auth.
 
-First, run the development server:
+## Key Features
+
+- **Canonical Problem Deduplication**: 50 curated canonical DSA problems mapped across 10 overlapping interview roadmaps (290 junction mappings). Solving a problem updates progress across every sheet that contains it.
+- **Decoupled Solving & Spaced Revision**: Solving status (`attempted`, `solved_with_hints`, `solved_independent`), bookmarks, confidence ratings (1–5), notes (up to 5,000 chars), and spaced repetition (`[1, 3, 7, 21, 60]` days) are persisted independently.
+- **In-Browser Practice Code Runner**:
+  - **JavaScript (ES2023)**: Ephemeral Web Worker with timeout, cancellation, Blob URL cleanup, and best-effort capability shadowing.
+  - **TypeScript**: Syntax-only transpilation via `POST /api/transpile` (NOT full semantic type checking) + browser Web Worker execution.
+  - **Python 3**: Per-request Pyodide `v0.27.4` WebAssembly Web Worker loaded from jsDelivr CDN with separate init (20s) and execution (5s) timeouts.
+  - **Server-side languages (C++, C, Java, Go, Rust, C#, Kotlin, Swift, Ruby, PHP)**: **Temporarily unavailable** (`POST /api/execute` returns HTTP `503` unless a trusted, isolated remote Piston sandbox is configured via `PISTON_API_URL`; local host execution has been completely removed).
+- **Character-Level Output Diff Highlighter**: Wrong/extra characters highlighted in red on failing test outputs (`src/lib/runner/output-diff.ts`).
+- **Curated Daily Challenge & Competitive Practice Ladder**: Self-reported practice streak and 70-problem Codeforces/CSES practice ladder with Arena Points (account-scoped `localStorage` in preview mode).
+- **Rule-Based Roadmap Recommender**: Deterministic 3-step study guide (`src/lib/ai/recommender.ts`) with no external LLM API calls.
+- **Zero-Code Hints & Edge-Case Guides**: Covered for all canonical, competitive, and extra daily problems.
+
+## Important Security & Trust Model Notes
+
+- **Client-side Worker results are untrusted practice feedback** (`trustLevel: "client-practice"`). A Web Worker is not a complete security boundary; genuine hidden test cases live strictly in `src/lib/data/problem-testcases-server.ts` and are **not** bundled into client JavaScript.
+- **Host execution is permanently removed** from `POST /api/execute`.
+- **Rate limiters** in `src/lib/security/api-guards.ts` are process-local (suitable for single-instance local audits only). For multi-instance production, enforce rate limits at the edge (e.g., Cloudflare WAF / Vercel Firewall) or with shared Redis/Upstash.
+- **Auth & Preview Mode**: When `DATABASE_URL` and a 32+ character `BETTER_AUTH_SECRET` (plus HTTPS `BETTER_AUTH_URL` in production) are absent, the app runs in Developer Preview mode without persisting account records.
+
+## Local Setup
 
 ```bash
+npm install
+cp .env.example .env.local # Optional: fill Neon Postgres & Better Auth values
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Environment Variables
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+See `.env.example` for placeholders:
+- `DATABASE_URL` — Neon Postgres connection string (server-only)
+- `BETTER_AUTH_SECRET` — Random 32+ character secret (generate with `openssl rand -base64 32`)
+- `BETTER_AUTH_URL` / `NEXT_PUBLIC_APP_URL` — Canonical app URL (**must be HTTPS in production**)
+- `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` — Optional Google OAuth
+- `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` — Optional GitHub OAuth
+- `PISTON_API_URL` / `PISTON_ALLOWED_HOSTS` — Optional isolated remote execution service (HTTPS required in production)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Database & Migrations
 
-## Learn More
+- **Canonical migration system**: Drizzle ORM (`drizzle.config.ts`, `src/lib/db/schema.ts`, `drizzle/`).
+- Do **not** run legacy SQL files under `supabase/migrations/` against Neon Postgres.
+- Commands: `npm run db:generate`, `npm run db:push`, `npm run db:studio`.
 
-To learn more about Next.js, take a look at the following resources:
+## Commands
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start Next.js dev server |
+| `npm run build` | Production build (`next build`) |
+| `npm run start` | Start production server |
+| `npm run lint` | Run ESLint |
+| `npm run typecheck` | Run TypeScript type check (`tsc --noEmit`) |
+| `npm run test` | Run Vitest unit & security test suite |
+| `npm run test:e2e` | Run Playwright E2E suite |
+| `npm run format:check` | Verify Prettier formatting |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Load Testing (Staging Only)
 
-## Deploy on Vercel
+A repeatable k6 script is provided at `loadtest/k6-staging.js`. Do **not** run high-volume load tests against production without explicit approval and disposable data.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+BASE_URL=https://your-staging-url k6 run loadtest/k6-staging.js
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Deployment Notes
+
+Deployed on Vercel (`next` 16.5.3, Node.js runtime). Configure environment variables in Vercel Project Settings before enabling persistent authentication and database progress.

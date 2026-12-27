@@ -1,0 +1,794 @@
+================================================================================
+DSA COMPASS — COMPLETE PRODUCT INFORMATION & FEATURE REFERENCE
+================================================================================
+Product Name : DSA Compass — Unified Technical Interview Preparation
+Package Name : dsa (v0.1.0, private)
+Document Type: Complete Product Specification & Feature Reference (.txt)
+Last Verified: Directly from repository source code (2026-12-23)
+
+--------------------------------------------------------------------------------
+TABLE OF CONTENTS
+--------------------------------------------------------------------------------
+  1. Product Overview & Philosophy
+  2. Tech Stack, Tooling & Runtime Architecture
+  3. Complete Route & Page Map
+  4. Detailed Feature Breakdown
+     4.1  Landing / Overview Page (/)
+     4.2  Navigation Shell, Layout & Visual System
+     4.3  Curated DSA Sheet Library (/sheets & /sheets/[slug])
+     4.4  Canonical Problem Catalog (/problems & /problems/[slug])
+     4.5  Multi-Language Interactive Code Terminal & Execution Engine
+     4.6  Approach Closeness Analyzer
+     4.7  Hints, Walkthroughs & Edge-Case Guides
+     4.8  Problem Solver Workspace (Status, Bookmarks, Confidence & Notes)
+     4.9  Spaced Repetition & Revision Engine (/revision)
+     4.10 Competitive Coding Arena (/competitive & /competitive/[id])
+     4.11 Multi-Platform Problem of the Day (POTD) Hub (/potd/[id] & Modal)
+     4.12 AI Study Guide / Roadmap Recommender (Modal)
+     4.13 Student Dashboard (/dashboard)
+     4.14 Topic Mastery & Progress Analytics (/progress)
+     4.15 Authentication, Route Protection & Preview Mode
+  5. Complete Content & Dataset Inventory (Verified Counts)
+  6. Database Schema & Canonical Data Model
+  7. API Endpoints & Server Actions
+  8. Client-Side Storage Keys & Real-Time Sync Events
+  9. Environment Variables & Configuration
+ 10. Scripts, Build Pipeline & Automated Test Suite
+ 11. Design System, Themes & Accessibility
+ 12. Architectural Guarantees, Limitations & Notes
+
+================================================================================
+1. PRODUCT OVERVIEW & PHILOSOPHY
+================================================================================
+DSA Compass is an original, unified Data Structures & Algorithms (DSA) technical
+interview and competitive programming preparation platform designed primarily
+for college students and job seekers.
+
+Core Problem Solved:
+Students frequently bounce between overlapping interview roadmaps (Blind 75,
+NeetCode 150, Striver SDE, Striver A2Z, Love Babbar 450, etc.) and end up
+re-solving and re-tracking the exact same questions across multiple spreadsheets
+or websites.
+
+Core Architectural Pillars:
+  - Canonical Problem Deduplication:
+    Every DSA problem exists ONCE as a canonical entity. Solving a problem
+    while browsing Blind 75 automatically marks it solved inside NeetCode 150,
+    Striver SDE, Love Babbar 450, and every job-focused track that includes it.
+  - Decoupled Solving & Revision State:
+    A student's solve status (attempted / solved_with_hints / solved_independent)
+    is strictly decoupled from revision scheduling. Scheduling or completing a
+    spaced repetition review NEVER overwrites or erases solving history,
+    bookmarks, or notes.
+  - Automated Spaced Repetition:
+    Built-in retention scheduler using progressive intervals (1, 3, 7, 21, and
+    60 days) with automatic 1-day reset on low confidence ratings (1 or 2).
+  - Private Personal Notes:
+    Attach study notes (up to 5,000 characters), edge-case reminders, and
+    complexity analyses directly to canonical problem records.
+  - Verified Deep Links (No Scraped Copyrighted Content):
+    Links directly to official external practice problems (LeetCode,
+    GeeksforGeeks, Codeforces, CSES, CodeChef) and direct YouTube walkthrough
+    videos without scraping proprietary statements.
+  - Graceful Developer Preview Mode:
+    When Neon Postgres and Better Auth credentials are not yet configured in
+    .env.local, the app runs gracefully in preview mode using seeded canonical
+    data and client-side localStorage fallbacks rather than crashing.
+
+================================================================================
+2. TECH STACK, TOOLING & RUNTIME ARCHITECTURE
+================================================================================
+Framework & UI:
+  - Next.js 16.5.3 (App Router, Turbopack, cacheComponents: true,
+    partialPrefetching: true)
+  - React 19.3.0 & React DOM 19.3.0
+  - Tailwind CSS v4 (@tailwindcss/turbopack)
+  - TypeScript 5
+  - Google Fonts via next/font/google: Sora (display), Inter (body),
+    JetBrains Mono (code/mono)
+
+Database & ORM:
+  - Neon Serverless Postgres (@neondatabase/serverless ^1.2.2)
+  - Drizzle ORM (^0.45.4) & Drizzle Kit (^0.31.11)
+  - Drizzle migrations under ./drizzle (0000_easy_plazm.sql)
+  - Historical Supabase SQL migration files also present under
+    ./supabase/migrations/ (20261025000000–20261025000004)
+
+Authentication & Validation:
+  - Better Auth (^1.7.30) with Drizzle Postgres adapter & nextCookies() plugin
+  - Optional OAuth providers: Google & GitHub
+  - Zod (^4.6.7) for server environment, auth, and progress validation
+
+Code Execution Backends:
+  - JavaScript: Browser Web Worker sandbox (with isolated Function fallback for
+    non-Worker environments like unit tests)
+  - TypeScript: Server-side transpilation via /api/transpile (TypeScript
+    transpileModule targeting ES2022) + browser Web Worker execution
+  - Python 3: In-browser Pyodide v0.27.4 WebAssembly Web Worker (loaded from
+    jsDelivr CDN)
+  - Server-Side Execution (C++, C, Java, Go, Rust, C#, Kotlin, Swift, Ruby,
+    PHP): **Temporarily Unavailable**. Local host compiler execution has been
+    completely removed from POST /api/execute; returns HTTP 503 unless an
+    isolated remote Piston sandbox is configured via PISTON_API_URL (HTTPS
+    required in production, redirect disabled, bounded output).
+
+Testing & Code Quality:
+  - Unit / Integration Testing: Vitest ^5.0.5, jsdom ^30.1.3,
+    @testing-library/react ^16.3.3, @testing-library/jest-dom ^7.0.1
+  - End-to-End Testing: Playwright ^1.64.1
+  - Linting & Formatting: ESLint 9 (eslint-config-next 16.4.3),
+    Prettier 3.9.10 + prettier-plugin-tailwindcss
+
+================================================================================
+3. COMPLETE ROUTE & PAGE MAP
+================================================================================
+Public & Workspace Pages (App Router):
+  /                        Landing / Overview page (hero, Continue Learning,
+                           featured sheets, preview mastery & revision widgets,
+                           4 architectural pillars)
+  /sheets                  Curated DSA Sheet Library (Step 1 creator picker +
+                           filtered sheet cards + resume card + AI Guide CTA)
+  /sheets/[slug]           Sheet detail view (ordered sections, progress bar,
+                           search/difficulty/section/status filters, bookmarks,
+                           hints, edge cases, direct creator video links)
+  /problems                Canonical Problem Catalog (all 50 problems with
+                           cross-sheet count, search & multi-facet filtering,
+                           bookmarks, hints, edge cases, terminal quick links)
+  /problems/[slug]         Full problem workspace (breadcrumb, optional ?sheet=
+                           context for creator video & prev/next ordering,
+                           hints, edge cases, external link, multi-language
+                           Code Terminal, Solve Status / Bookmark / Confidence /
+                           Spaced Revision / Personal Notes panel, cross-sheet
+                           membership list)
+  /competitive             Competitive Coding Arena (70 Codeforces & CSES
+                           problems across 7 rating tiers, live CP Rating &
+                           Rank card, filters, expandable hints, solved toggle)
+  /competitive/[id]        Dedicated competitive problem solver (problem
+                           statement, Easy/Medium/Hard walkthroughs, hints,
+                           edge cases, external link, full Code Terminal, live
+                           CP Rating & Rank sidebar, prev/next navigation)
+  /potd/[id]               Dedicated Problem of the Day page for extra
+                           non-canonical GeeksforGeeks & CodeChef POTD problems
+                           (statement, examples, hints, edge cases, terminal)
+  /revision                Spaced Repetition & Revision queue (4-stage interval
+                           guide, Due Today list, Upcoming list)
+  /progress                Topic Mastery & Progress analytics (10 curated topic
+                           breakdowns with progress bars and solved counts)
+  /dashboard               Student Dashboard (protected when auth is configured;
+                           welcome banner, 4 KPI cards, Resume Preparation,
+                           active sheet progress, due revisions, sign out)
+  /login                   Email/password & optional Google/GitHub sign-in page
+  /signup                  Account registration (username, email, password,
+                           optional full name) & optional OAuth buttons
+
+API Routes:
+  /api/auth/[...all]       Better Auth catch-all handler (GET, POST); returns
+                           503 JSON when DATABASE_URL / BETTER_AUTH_SECRET are
+                           unconfigured
+  /api/execute             Server-side code execution endpoint (POST) with
+                           wrapper boilerplate injection, optional Piston API,
+                           and local compiler execution
+  /api/transpile           Server-side TypeScript -> ES2022 JS transpiler (POST)
+                           returning syntax/semantic diagnostics
+
+Note on Proxy Route Protection (src/proxy.ts):
+  - Protected path prefixes: /dashboard, /profile, /settings
+    (Note: /profile and /settings pages are not yet created in src/app/.)
+  - Auth path prefixes: /login, /signup (redirects authenticated users to
+    /dashboard)
+  - When auth is unconfigured, proxy allows all routes for preview mode.
+  - Real session verification always occurs in Server Components/Actions.
+
+================================================================================
+4. DETAILED FEATURE BREAKDOWN
+================================================================================
+
+4.1 Landing / Overview Page (/)
+-------------------------------
+  - Hero Section: Platform badge, headline highlighting canonical problem
+    deduplication, and quick CTAs: Explore Curated Sheets, Browse Problem
+    Catalog, Competitive Coding, and "Confused? Ask AI Guide" modal trigger.
+  - Continue Learning Card: Recommended starter track (Blind 75 Essentials)
+    featuring Two Sum (LC-001) with direct LeetCode deep link and roadmap link.
+  - Featured Curated Sheets Grid: Highlights Blind 75 Essentials, NeetCode 150,
+    and Striver SDE Sheet with canonical overlap insights.
+  - Preparation Velocity & Revision Status: Honest preview state displaying real
+    0 / 75 metrics (no fabricated streaks) with Easy/Medium/Hard breakdown and
+    Revision Queue empty state card.
+  - Philosophy Section: 4 cards explaining Canonical Problems, Automated
+    Revision, Private Notes, and Verified Deep Links.
+
+4.2 Navigation Shell, Layout & Visual System
+--------------------------------------------
+  - Sticky AppHeader with 6 primary navigation items and animated active/hover
+    "droplet" highlight indicators:
+      * Overview (/)
+      * Explore Sheets (/sheets)
+      * Practice (/problems)
+      * Competitive (/competitive)
+      * Revision (/revision)
+      * Progress (/progress)
+  - Header Action Triggers:
+      * Multi-Platform POTD Fire Button (opens POTD Hub Modal)
+      * AI Guide Button (opens AI Study Guide Modal)
+      * Responsive mobile navigation drawer (auto-closes on route change)
+  - AppFooter: Branding, mission summary, quick links (Curated Sheets, Problem
+    Directory, Revision System), and educational disclaimer.
+  - Cosmic Aurora + Dot-Matrix + Vignette animated backdrop rendered globally in
+    RootLayout with full light and dark mode palettes.
+
+4.3 Curated DSA Sheet Library (/sheets & /sheets/[slug])
+--------------------------------------------------------
+  - Two-Step Discovery Flow on /sheets:
+      * Step 1: Creator / Track picker ("Whose sheet do you want to solve?")
+        ordered as: Striver, NeetCode, Yangshun Tay, Love Babbar, DSA Compass
+        (plus "All Sheets" view).
+      * Step 2: Filtered sheet cards showing total problem count, solved count,
+        completion percentage progress bar, creator tagline, target audience,
+        topics, verification note, and YouTube channel link (when available).
+  - Resume Preparation banner when the student has a recent progress record.
+  - Sheet Detail Page (/sheets/[slug]):
+      * Ordered problems grouped by sheet section_name & sort_order.
+      * Live progress bar counting BOTH server-persisted solves and
+        localStorage-completed problems.
+      * Filters: Search text (title/topic/subtopic/section), Difficulty
+        (all/easy/medium/hard), Section, and Status.
+      * Per-problem controls: Optimistic Bookmark toggle, Hint modal button,
+        Edge Cases modal button, direct Sheet-Owner YouTube video link (prefers
+        Striver on Striver sheets, NeetCode fallback), external practice link,
+        and Solve / Code Terminal link carrying ?sheet=<slug> context.
+
+4.4 Canonical Problem Catalog (/problems & /problems/[slug])
+------------------------------------------------------------
+  - Catalog Page (/problems):
+      * Lists all 50 canonical DSA problems with difficulty badge, topic,
+        subtopic, platform, and number of sheets containing each problem.
+      * Multi-facet filters: Search (title/topic/subtopic), Difficulty, Topic,
+        and Status.
+      * Quick actions: Bookmark toggle (optimistic with rollback on error), Hint
+        button, Edge Cases button, creator video link, external link, and open
+        problem workspace.
+      * Syncs live with localStorage completion state across sheets.
+  - Problem Workspace (/problems/[slug]):
+      * Context-aware breadcrumbs and Previous/Next problem navigation (follows
+        active ?sheet=<slug> order when launched from a sheet, or canonical
+        order otherwise).
+      * Shows sheet-owner primary video link + all available creator video links
+        (Striver & NeetCode direct watch URLs).
+      * Cross-sheet membership badges showing every roadmap containing the
+        problem and its section name.
+      * Embedded ProblemTerminal (code runner) paired via ProblemWorkspace with
+        ProblemSolver so passing/compiling automatically triggers
+        solveStatus = "solved_independent".
+
+4.5 Multi-Language Interactive Code Terminal & Execution Engine
+---------------------------------------------------------------
+Component: src/components/problems/problem-terminal.tsx
+API Routes: /api/transpile, /api/execute
+Core Modules: src/lib/runner/languages.ts, sandbox.ts, python-sandbox.ts
+
+Supported Languages (13 Total):
+  In-Browser Ready Out-of-the-Box:
+    1. JavaScript (ES2023)   - Isolated Web Worker (2.5s timeout; Function
+                               fallback in non-Worker environments)
+    2. TypeScript            - Transpiled via POST /api/transpile (ES2022,
+                               reports TS error diagnostics) + runs in JS Worker
+    3. Python 3              - In-browser Pyodide v0.27.4 WebAssembly Web Worker
+                               (15s timeout incl. WASM load from jsDelivr CDN)
+
+  Server-Side Execution via POST /api/execute (Remote Piston API if
+  PISTON_API_URL is set, otherwise local compiler fallback):
+    4. C++ (GCC / clang++)   - -std=c++17 (10s compile, 5s run)
+    5. Java (OpenJDK)        - javac + java Main (8s compile, 5s run)
+    6. C (GCC / clang)       - linked with -lm (10s compile, 5s run)
+    7. Go                    - go run (8s timeout)
+    8. Rust                  - rustc + binary run (8s compile, 5s run)
+    9. C# (.NET)             - Piston API (auto-wrapped with Program.Main)
+   10. Kotlin                - Piston API (auto-wrapped with fun main())
+   11. Swift                 - swift CLI or Piston API (8s timeout)
+   12. Ruby                  - ruby CLI or Piston API (5s timeout)
+   13. PHP                   - php CLI or Piston API (auto-prepends <?php)
+
+  Smart Boilerplate Wrapper (wrapFunctionOnlyCode):
+    - Allows students to write LeetCode-style function-only or Solution-class
+      code without manual boilerplate.
+    - Auto-injects C++ headers conditionally (<vector>, <string>, <algorithm>,
+      <iostream>, <unordered_map>, <unordered_set>, <map>, <set>, <stack>,
+      <queue>, <deque>, <numeric>, <climits>, <cmath>, <utility>, <sstream>)
+      plus ListNode / TreeNode struct definitions when referenced.
+    - Normalizes Java `public class Solution` -> `class Solution` and appends
+      `public class Main`.
+    - Adds `package main` + `func main()` for Go, `struct Solution;` + `main`
+      for Rust, and standard headers/entry points for C, C#, Kotlin, and PHP.
+
+  13 Specialized Problem Runner Kinds (JS & Python test harnesses):
+    standard, inPlaceMatrix, linkedList, linkedListMerge, linkedListCycle,
+    removeNth, tree, treeReturnArray, treeTwo, treeBuild, lcaBst, cloneGraph,
+    classOps (e.g., MinStack, LRUCache)
+
+  3 Output Comparators:
+    - exact
+    - unorderedArray
+    - unorderedNestedArray
+
+  Auto-Generated Starter Code:
+    - Infers parameter and return types from visible test case payloads and
+      generates idiomatic starter signatures across all 13 languages
+      (camelCase/snake_case/PascalCase adjusted per language convention).
+
+  Interactive Editor & Console Features:
+    - Visible test cases (with input/expected/actual output & explanation)
+    - Hidden test cases (pass/fail + failure clue on failure, inputs concealed)
+    - Interactive Terminal REPL:
+        * Commands: `run`, `test`, `clear`, `help`
+        * Direct JS expression evaluation against user code when in JS mode
+    - Keyboard shortcuts:
+        * Ctrl/Cmd + Enter : Run / execute tests
+        * Tab              : Insert 2 spaces in editor
+    - Per-problem, per-language draft auto-save in localStorage + Reset button
+    - Selected language persistence in localStorage
+    - Automatic POTD completion check (recordPotdCompletionIfDailyMatch) when
+      a daily pick is solved in the terminal
+    - Animated TechnicalCompileSeal (radar ping + SVG checkmark draw) on pass
+    - Animated Closeness Face feedback widget (0–100 score ring & mood curve)
+
+4.6 Approach Closeness Analyzer
+-------------------------------
+Module: src/lib/runner/approach-analyzer.ts
+  - Scores user submissions (0–100) and produces verdict feedback:
+      * "optimal"   * "on-track"   * "partial"   * "off-track"
+  - Uses regex-based algorithmic pattern detectors matched to problem
+    topic/subtopic/slug:
+      Binary Search, Sliding Window, Two Pointers, Stack / Monotonic Stack,
+      Linked List, Trees / BST, Graphs / BFS / DFS, Dynamic Programming,
+      Intervals, Matrix (and more).
+  - Returns constructive coaching comments and estimated time complexity clues
+    even for local-compiler-only languages or partial/failing runs.
+
+4.7 Hints, Walkthroughs & Edge-Case Guides
+------------------------------------------
+Components: problem-hint-modal.tsx, problem-edge-cases-modal.tsx
+Coverage: 100% of all problems in the entire app!
+  - 50 / 50 Canonical DSA problems
+  - 70 / 70 Competitive Programming problems
+  -  6 /  6 Extra POTD problems (GFG + CodeChef)
+Structure of every Hint Guide (zero-code conceptual approach):
+  - Mental Model summary
+  - Step-by-step reasoning list
+  - 3 Worked Examples at progressive tiers: Easy, Medium, and Hard (each with
+    title, inputSummary, walkthrough, and answer)
+Structure of every Edge-Case Guide:
+  - High-level summary of what trips students up
+  - Specific pitfalls list (title, whyItFails, whatToGuard)
+
+4.8 Problem Solver Workspace (src/components/problems/problem-solver.tsx)
+-------------------------------------------------------------------------
+  - Bookmark Toggle: Persisted independently of solve status and revision.
+  - Solve Status Selector (3 states):
+      * Attempted          ("Work in progress or partial solution")
+      * Solved with Hints  ("Solved using editorial or discussion hints")
+      * Solved Independently ("Solved cleanly without assistance")
+    Automatically transitions to `solved_independent` when code passes /
+    compiles cleanly inside ProblemTerminal.
+  - Algorithmic Confidence Rating (1 to 5): Influences spaced repetition
+    scheduling (confidence 1 or 2 resets interval to 1 day).
+  - Spaced Revision Queue Control:
+      * Displays status badge ("Due Today", "Scheduled for <date>", or
+        "Not Scheduled"), completed review count, and last reviewed date.
+      * "Complete Review Session" button when due.
+      * Quick-schedule presets: 24 Hours, 3 Days, 7 Days, 21 Days.
+  - Personal Study Notes: Textarea with live character counter (max 5,000
+    characters) and explicit Save Notes button.
+  - Event Auditing: Status changes, scheduled revisions, completed revisions,
+    and bookmark toggles are recorded in `user_problem_events`.
+
+4.9 Spaced Repetition & Revision Engine (/revision)
+---------------------------------------------------
+Validation & Math: src/lib/validations/progress.ts
+  - Standard interval progression (days): [1, 3, 7, 21, 60]
+  - Low-confidence reset rule: If confidence is 1 or 2, next interval resets to
+    1 day for consolidation.
+  - UI Stage Guide: Stage 1 (24 Hours), Stage 2 (3 Days), Stage 3 (7 Days),
+    Stage 4 (21 Days).
+  - Auto-Scheduling on First Solve: Marking a problem solved schedules its
+    initial review if no nextRevisionAt exists yet.
+  - Decoupled Mutations: scheduleProblemRevision() and
+    completeProblemRevision() ALWAYS preserve solve_status, is_bookmarked, and
+    notes.
+  - Queue Sorting: Due items appear first, sorted earliest-due first; upcoming
+    items follow chronologically.
+
+4.10 Competitive Coding Arena (/competitive & /competitive/[id])
+----------------------------------------------------------------
+Catalog: src/lib/data/competitive-catalog.ts
+Rating Engine: src/lib/data/competitive-rating.ts
+Guides: src/lib/data/competitive-guides-tier{1-3,4-5,6-7}.ts
+
+  - 70 Curated Contest Problems (66 Codeforces + 4 CSES) across 7 levels
+    (10 problems per level):
+      * Level 1 (CF 800)         : Q1–10   Warmup & Implementation
+      * Level 2 (CF 900)         : Q11–20  Math, Parity & Greedy Basics
+      * Level 3 (CF 1000)        : Q21–30  Constructive & Number Patterns
+      * Level 4 (CF 1100)        : Q31–40  Binary Search, Prefix & Pairs
+      * Level 5 (CF 1200)        : Q41–50  Sliding Window, Kadane & Hashing
+      * Level 6 (CF 1300)        : Q51–60  Sieve, BFS & Classic DP
+      * Level 7 (CF 1400 / CSES) : Q61–70  Div. 2 B/C & CSES Contest Classics
+  - Independent CP Rating System (strictly separate from DSA sheet progress):
+      * Base rating: 800
+      * Tier base deltas: 800->+8, 900->+11, 1000->+15, 1100->+19, 1200->+24,
+        1300->+30, 1400->+37
+      * Position bonus inside each 10-question tier: floor(((order-1)%10)/3)
+      * Effective per-question rating step: tier + ((order-1)%10) * 10
+      * 6 Rank Titles:
+          - Newbie           : < 950
+          - Apprentice       : 950 – 1149
+          - Pupil            : 1150 – 1349
+          - Specialist       : 1350 – 1599
+          - Expert           : 1600 – 1899
+          - Candidate Master : 1900+
+  - Arena Filters: Level (1–7 or all), Platform (Codeforces/CSES/all), Status
+    (all/solved/unsolved), Search (title/code/tags/rating).
+  - Expandable inline hints per question on the arena list + full solver page
+    (/competitive/[id]) with multi-language terminal, hints, edge cases,
+    contest metadata, manual solved toggle, and prev/next ladder navigation.
+
+4.11 Multi-Platform Problem of the Day (POTD) Hub
+-------------------------------------------------
+Components: src/components/potd/potd-modal.tsx, potd-problem-client.tsx
+Logic: src/lib/data/potd-catalog.ts, potd-extras.ts, src/lib/potd/streak.ts
+
+  - Accessible from anywhere via the flaming POTD button in AppHeader.
+  - Deterministically selects 4 daily problems per local YYYY-MM-DD date using
+    an FNV-1a-style date hash across 4 platforms:
+      1. LeetCode Daily        (from runnable LeetCode canonical problems)
+      2. GeeksforGeeks POTD    (from 4 extra GFG problems)
+      3. Codeforces Daily      (from 70 competitive problems)
+      4. CodeChef / HackerRank (from 2 extra CodeChef problems)
+  - Dedicated in-app pages at /potd/[id] for the 6 non-canonical GFG & CodeChef
+    problems with statement, Easy/Medium/Hard examples, hints, edge cases, and
+    multi-language terminal.
+  - Live Streak Engine:
+      * Active Streak (anchored to today, or yesterday if today is not yet
+        completed so active streaks aren't lost mid-day)
+      * Best Historical Streak
+      * Total Days Active
+      * Today's Completed Count
+      * Auto-completes when solved in ProblemTerminal OR manually toggled in
+        the POTD modal.
+  - Supports Escape key to close modal and cross-tab storage synchronization.
+
+4.12 AI Study Guide / Roadmap Recommender
+-----------------------------------------
+Component: src/components/ai/ai-guide-modal.tsx
+Engine: src/lib/ai/recommender.ts
+
+  - Accessible from the Hero page, AppHeader, and Sheet Library.
+  - 3-Step Interactive Modal Wizard:
+      * Step 1 — Experience Level: Beginner, Intermediate, or Advanced.
+      * Step 2 — Preferences:
+          - Goal pills (8 options): Best Overall Fit (balanced), Striver
+            Roadmap, NeetCode Visuals, FAANG / Big Tech, Backend & Systems,
+            2-Week Fast Sprint, Campus / OA Prep, Deep 450 Practice.
+          - Topic focus (9 options): balanced, Arrays & Hashing, Sliding
+            Window, Two Pointers, Binary Search, Linked List, Trees, Graphs,
+            Dynamic Programming.
+          - Free-text input for natural-language goals/constraints.
+      * Step 3 — Personalized Plan:
+          - Primary recommended sheet (with tailored explanation)
+          - Secondary companion sheet
+          - 3 curated starter problems (difficulty-paced to experience level &
+            topic) with direct workspace links
+          - Actionable coaching tip
+  - Implementation Note: Uses deterministic rule-based matching and keyword
+    inference (no external LLM API keys or paid API calls required).
+
+4.13 Student Dashboard (/dashboard)
+-----------------------------------
+  - Shows Authenticated badge (with Sign Out button) or Developer Preview badge
+    (with Sign In link) + database preview banner if Postgres is unconfigured.
+  - 4 Aggregate KPI Cards: Total Solved, In Progress (attempted), Bookmarked,
+    Reviews Due.
+  - Resume Preparation card linking back to the most recently updated problem.
+  - Active Curated Sheets overview with completion progress bars.
+  - Due Revision Queue preview linking to /revision and /problems/[slug].
+
+4.14 Topic Mastery & Progress Analytics (/progress)
+---------------------------------------------------
+  - Displays overall mastery summary banner when solves > 0 (or honest empty
+    state prompting student to start Blind 75 when 0 solves recorded).
+  - Breaks down progress across all 10 curated topic classifications, ordered
+    by problem count, showing solved / total, percentage, progress bar (green
+    at 100%, brand otherwise), and verified solve indicator.
+
+4.15 Authentication, Route Protection & Preview Mode
+----------------------------------------------------
+  - Better Auth (email/password + optional Google & GitHub OAuth).
+  - Signup Validation (Zod):
+      * Username: 3–20 chars, /^[a-zA-Z0-9_-]+$/
+      * Email: valid email format
+      * Password: min 8 chars
+      * Full Name: optional, max 60 chars
+  - Login Validation (Zod): valid email, password min 6 chars.
+  - Session cookie cache enabled (maxAge: 5 minutes).
+  - Open-redirect protection via getSafeRedirectUrl() (accepts only relative
+    paths starting with single `/`, rejects `//` and protocol schemes like
+    `javascript:`).
+  - Server actions automatically check isAuthConfigured() and
+    isOAuthProviderConfigured() and return clear setup guidance instead of
+    throwing unhandled errors when credentials are missing.
+  - Optimistic proxy check (src/proxy.ts) guards /dashboard, /profile, /settings
+    and redirects signed-in users away from /login and /signup.
+
+================================================================================
+5. COMPLETE CONTENT & DATASET INVENTORY (VERIFIED COUNTS)
+================================================================================
+Canonical DSA Problems: 50 total
+  By Difficulty:
+    - Easy   : 15
+    - Medium : 31
+    - Hard   :  4
+  By Topic (10 unique topics):
+    - Arrays & Hashing    : 10
+    - Trees               : 10
+    - Linked List         :  5
+    - Dynamic Programming :  5
+    - Sliding Window      :  4
+    - Two Pointers        :  4
+    - Stack               :  3
+    - Binary Search       :  3
+    - Graphs              :  3
+    - Intervals           :  3
+  Guides & Test Coverage:
+    - Hint Guides         :  50 / 50 (100% coverage)
+    - Edge-Case Guides    :  50 / 50 (100% coverage)
+    - Runner Test Configs :  50 / 50 (100% coverage)
+    - Total Test Cases    : 271 (151 visible + 120 hidden)
+    - YouTube Walkthroughs:  89 direct watch URLs (50 NeetCode + 39 Striver)
+
+Curated DSA Sheets: 10 total (290 total sheet-problem junction mappings)
+  1. blind-75                     | Blind 75 Essentials               | Yangshun Tay                     | 46 mapped problems
+  2. neetcode-150                 | NeetCode 150                      | NeetCode (Navdeep Singh)         | 50 mapped problems
+  3. neetcode-core-patterns       | NeetCode Core Interview Sprint    | NeetCode (Navdeep Singh)         | 20 mapped problems
+  4. striver-sde                  | Striver SDE Sheet                 | Raj Vikramaditya (takeUforward)  | 36 mapped problems
+  5. striver-a2z                  | Striver A2Z DSA Foundation        | Raj Vikramaditya (takeUforward)  | 22 mapped problems
+  6. love-babbar-450              | Love Babbar 450 DSA Sheet         | Love Babbar                      | 39 mapped problems
+  7. faang-top-interview          | FAANG & Big Tech Top Interview    | DSA Compass Career Track         | 24 mapped problems
+  8. backend-systems-prep         | Backend & Systems Engineering     | DSA Compass Systems Track        | 15 mapped problems
+  9. startup-fullstack-sprint     | Startup & Full-Stack 2-Week Sprint| DSA Compass Sprint Track         | 16 mapped problems
+ 10. campus-placement-essentials  | Campus & New Grad OA Essentials   | DSA Compass Placement Track      | 22 mapped problems
+
+Competitive Programming Ladder: 70 total (66 Codeforces + 4 CSES)
+  - 7 tiers x 10 problems each (CF 800, 900, 1000, 1100, 1200, 1300, 1400/CSES)
+  - Guides (statement + runner + hints + edge cases): 70 / 70 (100% coverage)
+
+Extra POTD Problems: 6 total
+  - GeeksforGeeks (4): Kadane's Algorithm (Max Subarray Sum), Missing in Array
+    (1..N+1), Array Leaders, Minimum Railway Platforms
+  - CodeChef (2): Maximum Sum Subarray of Size K, Largest Subarray with GCD 1
+  - Guides: 6 / 6 (100% coverage)
+
+================================================================================
+6. DATABASE SCHEMA & CANONICAL DATA MODEL
+================================================================================
+Defined in src/lib/db/schema.ts (Drizzle ORM for PostgreSQL / Neon):
+
+Better Auth Core Tables:
+  1. user         (id, name, email [unique], email_verified, image,
+                   username [unique], created_at, updated_at)
+  2. session      (id, expires_at, token [unique], ip_address, user_agent,
+                   user_id -> user.id CASCADE, created_at, updated_at)
+  3. account      (id, account_id, provider_id, user_id -> user.id CASCADE,
+                   access/refresh/id tokens, expiry fields, scope, password,
+                   timestamps)
+  4. verification (id, identifier, value, expires_at, created_at, updated_at)
+
+Canonical Catalog Tables:
+  5. sheets         (id, slug [unique], title, author, description, is_official,
+                     source_url, created_at, updated_at)
+  6. problems       (id, slug [unique], title, difficulty, topic, subtopic,
+                     platform, external_url, created_at, updated_at)
+                     Indexes: topic, difficulty
+  7. sheet_problems (id, sheet_id -> sheets.id CASCADE,
+                     problem_id -> problems.id CASCADE, section_name,
+                     sort_order, notes_annotation, created_at)
+                     Unique index: (sheet_id, problem_id)
+
+Decoupled Student Progress & Audit Tables:
+  8. user_problem_progress
+       (id, user_id -> user.id CASCADE, problem_id, solve_status [nullable],
+        is_bookmarked, confidence [1-5], notes, last_attempted_at,
+        first_solved_at, last_solved_at, solve_count,
+        revision_interval_days [default 1], next_revision_at,
+        revision_count [default 0], last_reviewed_at, created_at, updated_at)
+       Unique index: (user_id, problem_id)
+       Index: (user_id, next_revision_at)
+  9. user_problem_events (audit log)
+       (id, user_id -> user.id CASCADE, problem_id, event_type,
+        previous_solve_status, new_solve_status, metadata [jsonb], created_at)
+       Event types: solve_status_change, revision_scheduled, revision_completed,
+                    note_updated, bookmark_toggled, hint_viewed
+ 10. problem_submissions (reserved schema for judge/runner submissions)
+       (id, user_id -> user.id CASCADE, problem_id, language, code, status,
+        runtime_ms, memory_kb, judge_response [jsonb], created_at)
+
+Note: Catalog queries in src/lib/db/catalog.ts currently read canonical sheets
+and problems from src/lib/data/seed-catalog.ts while merging per-user progress
+from Neon Postgres `user_problem_progress` when configured and signed in.
+
+================================================================================
+7. API ENDPOINTS & SERVER ACTIONS
+================================================================================
+REST API Endpoints:
+  GET/POST /api/auth/[...all]
+    Delegates to Better Auth Next.js handler. Returns 503 if unconfigured.
+
+  POST /api/transpile
+    Input : { code: string }
+    Output: { compiled: true, jsCode: string }
+         or { compiled: false, error: string }
+    Uses TypeScript compiler API (ES2022 target, ModuleKind.None).
+
+  POST /api/execute
+    Input : { language: string, version?: string, code: string }
+    Output: { compiled: boolean, exitCode?: number, stdout?: string,
+              stderr?: string, compileError?: string, runtimeError?: string,
+              unconfigured?: boolean, error?: string }
+    Flow  : Wraps function-only/class code -> sends to PISTON_API_URL if set ->
+            else tries local compilers -> else returns unconfigured notice.
+
+Progress Server Actions (src/lib/actions/progress.ts):
+  - updateProgressAction(input)        -> upserts solveStatus/confidence/notes
+  - scheduleRevisionAction(input)      -> schedules review (preserves solve)
+  - completeRevisionAction(input)      -> records review & advances interval
+  - toggleBookmarkAction(id, bool)     -> toggles bookmark independently
+  All actions revalidate: /, /problems, /problems/[slug], /sheets,
+  /sheets/[slug], /dashboard, /progress, /revision.
+
+Auth Server Actions (src/lib/auth/actions.ts):
+  - signInAction(prevState, formData)
+  - signUpAction(prevState, formData)
+  - signOutAction()
+  - checkOAuthAvailabilityAction("google" | "github")
+
+Server Data Query Helpers (src/lib/db/catalog.ts):
+  - getSheets()
+  - getSheetBySlug(slug)
+  - getProblems({ search, difficulty, topic })
+  - getProblemBySlug(slug, sheetContextSlug?)
+  - getRecentProgressProblem()
+  - getStudentOverviewMetrics()
+  - getRevisionQueue()
+  - getTopicMastery()
+
+================================================================================
+8. CLIENT-SIDE STORAGE KEYS & REAL-TIME SYNC EVENTS
+================================================================================
+localStorage Keys:
+  - dsa-compass-selected-language     Selected coding language in ProblemTerminal
+  - dsa-compass-code-draft:<...>      Per-problem, per-language editor code draft
+  - dsa-compass-local-completed:<id>  Local completion flag synced across catalog
+                                      and sheet detail views
+  - dsa-compass-cp-solved-ids         JSON array of solved Competitive Arena IDs
+  - dsa-compass-potd-history          JSON map { "YYYY-MM-DD": string[] } for
+                                      daily POTD completion & streak tracking
+
+Custom Window Events (used with useSyncExternalStore):
+  - dsa-compass-cp-storage            Live CP Rating/Rank sync across components
+  - dsa-compass-potd-storage          Live POTD streak sync across header/modal
+
+================================================================================
+9. ENVIRONMENT VARIABLES & CONFIGURATION
+================================================================================
+From .env.example (copy to .env.local for full persistence/auth):
+  DATABASE_URL           Neon Postgres connection string (server-only)
+  BETTER_AUTH_SECRET     Random 32+ character secret for Better Auth (server-only)
+  BETTER_AUTH_URL        App base URL for auth (default http://localhost:3000)
+  GOOGLE_CLIENT_ID       Optional - enables "Continue with Google"
+  GOOGLE_CLIENT_SECRET   Optional - enables "Continue with Google"
+  GITHUB_CLIENT_ID       Optional - enables "Continue with GitHub"
+  GITHUB_CLIENT_SECRET   Optional - enables "Continue with GitHub"
+  NEXT_PUBLIC_APP_URL    Canonical URL for redirects & metadata
+
+Optional Code Runner Variable (used by /api/execute):
+  PISTON_API_URL         Optional remote Piston sandbox URL for compiling &
+                         running C++, Java, C, Go, Rust, C#, Kotlin, Swift,
+                         Ruby, PHP when local compilers are not installed.
+
+================================================================================
+10. SCRIPTS, BUILD PIPELINE & AUTOMATED TEST SUITE
+================================================================================
+NPM Scripts (package.json):
+  npm run dev            Start Next.js dev server
+  npm run build          Production build
+  npm run start          Start production server
+  npm run lint           Run ESLint
+  npm run typecheck      Run tsc --noEmit
+  npm run test           Run Vitest unit/integration tests once
+  npm run test:watch     Run Vitest in watch mode
+  npm run test:e2e       Run Playwright E2E tests
+  npm run format         Format codebase with Prettier
+  npm run format:check   Check Prettier formatting
+  npm run db:generate    Generate Drizzle migrations
+  npm run db:push        Push schema to Neon Postgres
+  npm run db:studio      Launch Drizzle Studio GUI
+
+Unit & Integration Test Files (13 files — Vitest):
+  - src/components/ui/primitives.test.tsx
+  - src/lib/ai/recommender.test.ts
+  - src/lib/data/competitive-catalog.test.ts
+  - src/lib/db/canonical-model.test.ts
+  - src/lib/db/catalog.test.ts
+  - src/lib/db/workflow-persistence.test.ts
+  - src/lib/formatters.test.ts
+  - src/lib/potd/streak.test.ts
+  - src/lib/runner/approach-analyzer.test.ts
+  - src/lib/runner/sandbox.test.ts
+  - src/lib/utils.test.ts
+  - src/lib/validations/auth.test.ts
+  - src/lib/validations/progress.test.ts
+
+End-to-End Test Files (3 files — Playwright):
+  - e2e/responsive.spec.ts
+  - e2e/smoke.spec.ts
+  - e2e/workflow.spec.ts
+
+Reusable UI Primitives (src/components/ui/):
+  badge, button, card, empty-state, icons, input, page-header, progress,
+  skeleton
+
+================================================================================
+11. DESIGN SYSTEM, THEMES & ACCESSIBILITY
+================================================================================
+  - Adaptive Light & Dark Mode via CSS custom properties + prefers-color-scheme:
+      * Light Mode: Warm Pearl Lavender (#f7f5ff) glass surfaces with crisp
+        editorial ink (#100c24) and electric violet (#6d28d9) brand accents.
+      * Dark Mode: Deep Velvet Midnight Violet (#06040f) glass surfaces with
+        pearl text (#faf8ff) and violet/cyan/pink aurora accents.
+  - Semantic Color Tokens: Easy (emerald), Medium (amber), Hard (rose),
+    Success, Warning, Error, Info.
+  - Typography: Sora (display headings), Inter (UI/body), JetBrains Mono
+    (code, ratings, counters, shortcuts).
+  - Visual Effects: Multi-layered animated aurora mesh glows, dot-matrix overlay,
+    vignette, frosted backdrop-blur cards, fade-up/scale-in animations,
+    droplet navigation indicator, animated compile seal & closeness face.
+  - Accessibility: Semantic landmarks (<main id="main-content">, <nav>,
+    <footer>), aria-labelledby / aria-modal / role="dialog", explicit focus-ring
+    utility classes, Escape-to-close on modals, descriptive aria-labels on
+    icon-only buttons and external links.
+
+================================================================================
+12. ARCHITECTURAL GUARANTEES, LIMITATIONS & NOTES
+================================================================================
+  - Guarantees:
+      * Zero duplicate canonical problem records; solving in one sheet updates
+        every overlapping sheet automatically.
+      * Revision scheduling/completion never overwrites solve_status or notes.
+      * Honest empty/zero states — no fabricated streak numbers or fake solves.
+      * Open-redirect protection on auth redirects.
+      * Graceful preview mode when database/auth env vars are absent.
+
+  - Current Scope & Implementation Notes:
+      * Canonical catalog currently contains 50 curated problems mapped across
+        10 sheets (e.g., Blind 75 maps 46 of those 50 canonical problems in the
+        in-repo seed; UI hero text references the full real-world Blind 75 /
+        NeetCode 150 / Striver 191 tracks).
+      * Competitive Arena solved status/rating and POTD daily streak history
+        currently persist in browser localStorage (separate from Postgres DSA
+        sheet progress).
+      * AI Study Guide uses a fast, zero-cost deterministic recommendation
+        engine (no external LLM API calls).
+      * Python 3 WebAssembly runtime (Pyodide v0.27.4) loads from jsDelivr CDN
+        and requires internet access on first load in the browser.
+      * Compiled languages (C++, C, Java, Go, Rust, C#, Kotlin, Swift, Ruby,
+        PHP) execute via POST /api/execute using PISTON_API_URL or locally
+        installed compilers; note that /api/execute currently checks
+        compilation/runtime output rather than running hidden unit tests for
+        non-JS/TS/Python languages.
+      * src/proxy.ts guards /profile and /settings paths in addition to
+        /dashboard, though /profile and /settings page routes are not yet
+        implemented.
+      * README.md is still the default create-next-app boilerplate.
+
+================================================================================
+END OF DOCUMENT
+================================================================================
