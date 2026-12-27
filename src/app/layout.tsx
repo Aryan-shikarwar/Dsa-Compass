@@ -45,11 +45,11 @@ export const metadata: Metadata = {
   metadataBase: new URL(metadataOrigin),
   title: "DSA Compass — Unified Technical Interview Preparation",
   description:
-    "An original, unified DSA preparation platform for college students. Track progress across overlapping curated sheets, schedule spaced revision, and resume preparation seamlessly.",
+    "A structured DSA preparation workspace for students and developers. Track progress across curated problem sheets, practise in browser sandboxes, and plan spaced revision.",
   openGraph: {
     title: "DSA Compass — Unified Technical Interview Preparation",
     description:
-      "Track progress across overlapping curated DSA sheets, practice in browser sandboxes, and schedule spaced repetition.",
+      "Track progress across overlapping curated DSA sheets, practise in browser sandboxes, and schedule spaced repetition.",
     type: "website",
     siteName: "DSA Compass",
   },
@@ -57,7 +57,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "DSA Compass — Unified Technical Interview Preparation",
     description:
-      "Track progress across overlapping curated DSA sheets, practice in browser sandboxes, and schedule spaced repetition.",
+      "Track progress across overlapping curated DSA sheets, practise in browser sandboxes, and schedule spaced repetition.",
   },
 };
 
@@ -69,12 +69,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       suppressHydrationWarning
     >
       <body className="relative flex min-h-full flex-col bg-[var(--bg-page)] text-base text-[var(--text-primary)] selection:bg-[var(--brand-primary)] selection:text-white">
-        {/* Interactive Ambient Aurora Mesh & Cursor Spotlight Backdrop */}
+        {/* Interactive ambient backdrop */}
         <Suspense fallback={null}>
           <InteractiveBackdrop />
         </Suspense>
 
-        {/* Floating Liquid Glass Navbar */}
+        {/* Primary navigation */}
         <Suspense fallback={<div className="h-20 w-full" aria-hidden="true" />}>
           <AppHeader />
         </Suspense>
